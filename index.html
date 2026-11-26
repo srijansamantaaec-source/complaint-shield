@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaint Shield — Priority Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #F9F7F7;
+      --soft: #DBE2EF;
+      --accent: #3F72AF;
+      --navy: #112D4E;
+      --card: #FFFFFF;
+      --ink: #112D4E;
+      --muted: #4A607A;
+      --border: #D2DCEB;
+      --high: #C81E1E;
+      --high-bg: #FEF2F2;
+      --medium: #B45309;
+      --medium-bg: #FFFBEB;
+      --low: #15803D;
+      --low-bg: #F0FDF4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* AMBIENT ANIMATED BACKGROUND ORBS */
+    .ambient-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.45;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: var(--soft); top: -120px; left: -100px; }
+    .orb-2 { width: 360px; height: 360px; background: rgba(63, 114, 175, 0.22); bottom: -100px; right: -80px; animation-delay: -5s; }
+    .orb-3 { width: 260px; height: 260px; background: var(--soft); top: 45%; left: 55%; animation-delay: -9s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -28px) scale(1.08); }
+    }
+
+    /* ==================== AUTH GATE ==================== */
+    .auth-gate {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px;
+      background: radial-gradient(circle at 15% 20%, rgba(219,226,239,0.75), transparent 50%),
+                  radial-gradient(circle at 85% 80%, rgba(63,114,175,0.22), transparent 55%),
+                  var(--bg);
+    }
+    .auth-shell {
+      width: 100%; max-width: 960px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      overflow: hidden;
+      display: grid; grid-template-columns: 1.05fr 1fr;
+      box-shadow: 0 24px 60px rgba(17, 45, 78, 0.12);
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .auth-left {
+      background: linear-gradient(155deg, #112D4E 0%, #1F4572 60%, #3F72AF 100%);
+      color: var(--bg);
+      padding: 46px 40px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .auth-left::after {
+      content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%;
+      background: rgba(219, 226, 239, 0.1); bottom: -80px; right: -80px;
+      animation: pulseSlow 6s ease-in-out infinite;
+    }
+    @keyframes pulseSlow {
+      0%, 100% { transform: scale(1); opacity: 0.12; }
+      50% { transform: scale(1.15); opacity: 0.22; }
+    }
+
+    .auth-right { padding: 44px 40px; }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--soft); padding: 5px; border-radius: 12px;
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      border: none; background: transparent; padding: 10px;
+      border-radius: 9px; font-family: inherit; font-weight: 600;
+      font-size: 0.86rem; color: var(--navy); cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .auth-tab.active {
+      background: var(--navy); color: var(--bg);
+      box-shadow: 0 4px 12px rgba(17, 45, 78, 0.2);
+    }
+
+    .auth-msg {
+      font-size: 0.82rem; padding: 10px 13px; border-radius: 10px;
+      margin-bottom: 14px; display: none;
+    }
+    .auth-msg.err { display: block; background: var(--high-bg); color: var(--high); border: 1px solid #FECACA; }
+    .auth-msg.ok { display: block; background: var(--low-bg); color: var(--low); border: 1px solid #BBF7D0; }
+
+    /* ==================== TOP NAVBAR ==================== */
+    .app-shell { display: none; flex-direction: column; min-height: 100vh; }
+
+    .topnav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(17, 45, 78, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(219, 226, 239, 0.16);
+      padding: 0 28px;
+      height: 70px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 6px 24px rgba(17, 45, 78, 0.14);
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 11px; color: var(--bg);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--accent);
+      display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgba(63, 114, 175, 0.45);
+      transition: transform 0.25s ease;
+    }
+    .brand:hover .brand-icon { transform: rotate(-6deg) scale(1.06); }
+    .brand-title { font-weight: 700; font-size: 0.94rem; letter-spacing: 0.05em; line-height: 1.1; }
+    .brand-sub { font-size: 0.62rem; letter-spacing: 0.14em; color: var(--soft); opacity: 0.8; margin-top: 2px; }
+
+    .nav-links {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 5px; border-radius: 14px;
+    }
+    .nav-btn {
+      background: transparent; border: none;
+      color: rgba(249, 247, 247, 0.78);
+      font-family: inherit; font-size: 0.84rem; font-weight: 500;
+      padding: 9px 15px; border-radius: 10px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: all 0.22s ease;
+    }
+    .nav-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .nav-btn:hover { color: #FFF; background: rgba(255,255,255,0.09); }
+    .nav-btn.active {
+      background: var(--accent); color: #FFF; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(63, 114, 175, 0.45);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* MAILBOX BUTTON IN NAVBAR */
+    .mail-nav-btn {
+      position: relative;
+      background: rgba(219, 226, 239, 0.14);
+      border: 1px solid rgba(219, 226, 239, 0.24);
+      color: var(--bg);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-family: inherit; font-size: 0.79rem; font-weight: 600;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.2s ease;
+    }
+    .mail-nav-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .mail-nav-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .mail-count {
+      background: #22C55E; color: #052E16;
+      font-size: 0.68rem; font-weight: 800;
+      min-width: 19px; height: 19px; padding: 0 5px;
+      border-radius: 999px; display: inline-grid; place-items: center;
+    }
+
+    .user-chip {
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(219, 226, 239, 0.12);
+      border: 1px solid rgba(219, 226, 239, 0.2);
+      padding: 6px 12px 6px 8px; border-radius: 999px;
+      color: var(--bg); font-size: 0.8rem;
+    }
+    .avatar-dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent); color: #FFF;
+      display: grid; place-items: center; font-weight: 700; font-size: 0.75rem;
+    }
+
+    .btn-logout {
+      background: rgba(249, 247, 247, 0.1);
+      color: var(--bg);
+      border: 1px solid rgba(219, 226, 239, 0.25);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-family: inherit; font-size: 0.79rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn-logout:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* ==================== CONTENT & PAGES ==================== */
+    .content {
+      max-width: 1180px; width: 100%;
+      margin: 0 auto; padding: 38px 28px 64px; flex: 1;
+    }
+    .page { display: none; }
+    .page.active { display: block; animation: pageEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0; transform: translateY(22px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* TYPOGRAPHY */
+    .kicker {
+      font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 8px;
+    }
+    .serif-h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2.85rem; font-weight: 600; line-height: 1.12;
+      letter-spacing: -0.02em; color: var(--navy); margin-bottom: 12px;
+    }
+    .serif-h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2.1rem; font-weight: 600; line-height: 1.18;
+      color: var(--navy); margin-bottom: 10px;
+    }
+    .serif-h1 em, .serif-h2 em { font-style: italic; color: var(--accent); font-weight: 500; }
+    .lead { font-size: 0.95rem; color: var(--muted); line-height: 1.65; max-width: 650px; margin-bottom: 26px; }
+
+    /* CARDS & GRIDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 4px 16px rgba(17, 45, 78, 0.04);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+    .card.hover-lift:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 16px 34px rgba(17, 45, 78, 0.09);
+      border-color: var(--accent);
+    }
+    .card-soft {
+      background: var(--soft);
+      border: 1px solid #C5D2E6;
+      border-radius: 18px;
+      padding: 26px;
+    }
+    .card-navy {
+      background: linear-gradient(135deg, #112D4E 0%, #244C7E 65%, #3F72AF 100%);
+      color: var(--bg);
+      border-radius: 22px;
+      padding: 38px 40px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .section-gap { margin-top: 48px; }
+
+    /* BUTTONS */
+    .btn-primary {
+      position: relative; overflow: hidden;
+      background: var(--accent); color: #FFF; border: none;
+      border-radius: 11px; padding: 12px 22px;
+      font-family: inherit; font-size: 0.87rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: skewX(-20deg); transition: left 0.55s ease;
+    }
+    .btn-primary:hover::after { left: 140%; }
+    .btn-primary:hover {
+      background: var(--navy); transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(17, 45, 78, 0.22);
+    }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: #FFF; color: var(--navy);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 11px 18px; font-family: inherit; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+    .btn-light {
+      background: var(--bg); color: var(--navy); border: none;
+      border-radius: 12px; padding: 14px 24px;
+      font-family: inherit; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; white-space: nowrap; transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .btn-light:hover { background: var(--soft); transform: translateY(-2px); }
+
+    .btn-mini {
+      background: var(--navy); color: #FFF; border: none;
+      border-radius: 8px; padding: 6px 12px;
+      font-family: inherit; font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background 0.2s ease;
+    }
+    .btn-mini:hover { background: var(--accent); }
+
+    .text-link {
+      color: var(--accent); font-size: 0.84rem; font-weight: 600;
+      background: none; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-top: 14px; padding: 0; transition: gap 0.2s ease;
+    }
+    .text-link:hover { gap: 9px; text-decoration: underline; }
+
+    /* INPUTS */
+    .field-label {
+      font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); font-weight: 700; display: block; margin-bottom: 7px;
+    }
+    .field-group { margin-bottom: 15px; }
+    textarea, input[type="text"], input[type="email"], input[type="password"], select {
+      width: 100%; border: 1.5px solid var(--border);
+      border-radius: 11px; padding: 12px 14px;
+      font-family: inherit; font-size: 0.9rem; color: var(--navy);
+      background: var(--bg); outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--accent); background: #FFF;
+      box-shadow: 0 0 0 4px rgba(63, 114, 175, 0.14);
+    }
+    textarea { resize: vertical; min-height: 145px; line-height: 1.55; }
+
+    .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 18px; }
+    .chip {
+      background: var(--soft); border: 1px solid transparent; color: var(--navy);
+      border-radius: 999px; padding: 6px 13px; font-size: 0.77rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .chip:hover { background: var(--accent); color: #FFF; transform: translateY(-1px); }
+
+    /* HERO PANEL */
+    .hero-panel {
+      background: linear-gradient(135deg, #FFFFFF 0%, #EEF3FA 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 40px 38px;
+      display: flex; justify-content: space-between; align-items: center; gap: 28px;
+    }
+    .hero-stat-box {
+      background: var(--navy); color: var(--bg);
+      border-radius: 18px; padding: 22px 24px; min-width: 255px;
+      box-shadow: 0 14px 32px rgba(17, 45, 78, 0.18);
+    }
+    .hero-stat-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(219, 226, 239, 0.16); font-size: 0.84rem;
+    }
+    .hero-stat-row:last-child { border-bottom: none; }
+    .hero-stat-row span { color: var(--soft); }
+
+    .step-num {
+      display: inline-grid; place-items: center;
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--soft); color: var(--navy);
+      font-size: 0.78rem; font-weight: 700; margin-bottom: 14px;
+    }
+
+    .signal-item {
+      background: #FFF; border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; display: flex; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 12px; transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .signal-item:hover { transform: translateX(6px); border-color: var(--accent); }
+
+    /* PRIORITY PILLS & RESULT BARS */
+    .priority-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 999px;
+      font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em;
+    }
+    .pill-High { background: var(--high-bg); color: var(--high); border: 1px solid #FECACA; }
+    .pill-Medium { background: var(--medium-bg); color: var(--medium); border: 1px solid #FDE68A; }
+    .pill-Low { background: var(--low-bg); color: var(--low); border: 1px solid #BBF7D0; }
+
+    .result-empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; min-height: 360px; color: var(--muted);
+    }
+    .prob-row { margin-bottom: 11px; }
+    .prob-head { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px; }
+    .prob-track { height: 9px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .prob-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .email-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 12px; font-size: 0.81rem; margin-bottom: 16px;
+      background: var(--low-bg); color: var(--low); border: 1px solid #BBF7D0;
+    }
+
+    /* TABLES */
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 12px; }
+    th {
+      text-align: left; padding: 11px 12px; border-bottom: 2px solid var(--soft);
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    td { padding: 12px; border-bottom: 1px solid #EDF1F7; vertical-align: top; }
+    tr:hover td { background: #F5F8FC; }
+
+    .metric-tile {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; text-align: center;
+    }
+    .metric-val { font-size: 1.9rem; font-weight: 700; color: var(--navy); }
+    .metric-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    /* ==================== IN-APP EMAIL VIEWER MODAL ==================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(17, 45, 78, 0.58);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeBg 0.25s ease; }
+    @keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+
+    .email-modal {
+      width: 100%; max-width: 980px; height: 84vh; max-height: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 28px 70px rgba(17, 45, 78, 0.35);
+      animation: modalRise 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes modalRise {
+      from { opacity: 0; transform: translateY(24px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .email-modal-top {
+      background: var(--navy); color: var(--bg);
+      padding: 16px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .modal-close {
+      background: rgba(255,255,255,0.12); color: #FFF; border: none;
+      width: 34px; height: 34px; border-radius: 10px;
+      font-size: 1.15rem; cursor: pointer; display: grid; place-items: center;
+      transition: background 0.18s ease;
+    }
+    .modal-close:hover { background: var(--accent); }
+
+    .email-modal-body {
+      flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0;
+    }
+    .email-list-pane {
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .email-list-item {
+      padding: 12px 13px; border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer; margin-bottom: 8px;
+      transition: all 0.18s ease;
+    }
+    .email-list-item:hover { background: #FFF; border-color: var(--border); }
+    .email-list-item.active {
+      background: #FFF; border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(17, 45, 78, 0.06);
+    }
+    .email-type-tag {
+      display: inline-block; font-size: 0.65rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--soft); color: var(--navy); margin-bottom: 5px;
+    }
+    .email-list-subj {
+      font-size: 0.82rem; font-weight: 700; color: var(--navy);
+      line-height: 1.35; margin-bottom: 4px;
+    }
+    .email-list-time { font-size: 0.72rem; color: var(--muted); }
+
+    .email-preview-pane {
+      display: flex; flex-direction: column; min-height: 0; background: #FFF;
+    }
+    .email-meta-bar {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      background: #FFFFFF; font-size: 0.82rem;
+    }
+    .email-meta-subject {
+      font-size: 1.05rem; font-weight: 700; color: var(--navy); margin-bottom: 10px;
+    }
+    .email-meta-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px;
+      color: var(--muted); font-size: 0.78rem;
+    }
+    .email-meta-grid strong { color: var(--navy); }
+    .email-iframe {
+      flex: 1; width: 100%; border: none; background: var(--bg);
+    }
+
+    /* TOAST NOTIFICATION */
+    .toast {
+      position: fixed; bottom: 26px; right: 26px; z-index: 150;
+      background: var(--navy); color: var(--bg);
+      padding: 13px 16px 13px 18px; border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(17, 45, 78, 0.3);
+      font-size: 0.84rem; max-width: 440px;
+      display: flex; align-items: center; gap: 12px;
+      transform: translateY(130px); opacity: 0;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-btn {
+      background: var(--accent); color: #FFF; border: none;
+      border-radius: 8px; padding: 6px 11px; font-family: inherit;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .toast-btn:hover { background: var(--soft); color: var(--navy); }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      background: #FFF;
+      padding: 20px 36px;
+      display: flex; justify-content: space-between;
+      font-size: 0.78rem; color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .auth-shell, .grid-2, .grid-2-eq, .grid-4, .email-modal-body { grid-template-columns: 1fr; }
+      .email-list-pane { max-height: 160px; border-right: none; border-bottom: 1px solid var(--border); }
+      .topnav { height: auto; flex-wrap: wrap; padding: 14px 18px; }
+      .hero-panel { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ==================== 1. MANDATORY SIGN-IN GATE ==================== -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-shell">
+      <div class="auth-left">
+        <div>
+          <div style="display:flex; align-items:center; gap:11px; margin-bottom:34px;">
+            <div class="brand-icon" style="background:rgba(249,247,247,0.16); box-shadow:none;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F9F7F7" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-weight:700; letter-spacing:0.06em; font-size:0.95rem;">COMPLAINT SHIELD</div>
+              <div style="font-size:0.65rem; letter-spacing:0.14em; color:#DBE2EF;">PRIORITY INTELLIGENCE</div>
+            </div>
+          </div>
+
+          <div style="font-size:0.7rem; letter-spacing:0.15em; color:#DBE2EF; font-weight:700; margin-bottom:10px;">ACCOUNT ACCESS REQUIRED</div>
+          <h1 style="font-family:'Playfair Display',Georgia,serif; font-size:2.35rem; line-height:1.15; margin-bottom:14px;">
+            Smart triage.<br/><em style="color:#DBE2EF; font-style:italic;">Instant email receipts.</em>
+          </h1>
+          <p style="font-size:0.9rem; line-height:1.65; color:rgba(249,247,247,0.82);">
+            Sign in with your email to access the Decision Tree classifier. Every sign-in and filed complaint generates a formatted HTML email receipt you can view right inside the app—100% offline.
+          </p>
+        </div>
+
+        <div style="background:rgba(249,247,247,0.1); border:1px solid rgba(219,226,239,0.2); border-radius:14px; padding:16px 18px; margin-top:28px; font-size:0.8rem; line-height:1.6; color:#DBE2EF;">
+          ✓ TF-IDF + Decision Tree ML Engine<br/>
+          ✓ Instant High / Medium / Low SLA Routing<br/>
+          ✓ Built-In Sent Email Viewer (Zero-Account Demo Mode)
+        </div>
+      </div>
+
+      <div class="auth-right">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">Sign In</button>
+          <button class="auth-tab" id="tabBtnReg" onclick="switchAuthTab('register')">Create Account</button>
+        </div>
+
+        <div id="authMsg" class="auth-msg"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="field-group">
+            <label class="field-label">Email Address</label>
+            <input type="email" id="loginEmail" required placeholder="you@gmail.com" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Password</label>
+            <input type="password" id="loginPassword" required placeholder="Enter your password" />
+          </div>
+          <button type="submit" class="btn-primary" id="loginSubmitBtn" style="width:100%; margin-top:8px;">
+            Sign In &amp; Continue →
+          </button>
+        </form>
+
+        <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+          <div class="field-group">
+            <label class="field-label">Full Name</label>
+            <input type="text" id="regName" required placeholder="e.g., Srijan Samanta" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Email Address</label>
+            <input type="email" id="regEmail" required placeholder="you@gmail.com" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Password (minimum 6 characters)</label>
+            <input type="password" id="regPassword" required minlength="6" placeholder="Create a password" />
+          </div>
+          <button type="submit" class="btn-primary" id="regSubmitBtn" style="width:100%; margin-top:8px;">
+            Create Free Account →
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN APP (TOP NAVBAR) ==================== -->
+  <div id="appShell" class="app-shell">
+    <header class="topnav">
+      <div class="brand" onclick="jumpTo('overview')">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F9F7F7" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">COMPLAINT SHIELD</div>
+          <div class="brand-sub">PRIORITY INTELLIGENCE</div>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-btn active" onclick="navigate('overview', this)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="nav-btn" onclick="navigate('single', this)">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          File &amp; Triage
+        </button>
+        <button class="nav-btn" onclick="navigate('observatory', this)">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Data Observatory
+        </button>
+        <button class="nav-btn" onclick="navigate('about', this)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          About Project
+        </button>
+      </nav>
+
+      <div class="nav-right">
+        <button class="mail-nav-btn" onclick="openEmailModal()" title="View Sent Emails">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Sent Emails
+          <span class="mail-count" id="mailCountBadge">0</span>
+        </button>
+        <div class="user-chip">
+          <span class="avatar-dot" id="userAvatar">S</span>
+          <span id="userNameNav">User</span>
+        </div>
+        <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- PAGE 1: OVERVIEW -->
+      <section id="page-overview" class="page active">
+        <div class="hero-panel reveal">
+          <div>
+            <div class="kicker">DECISION TREE PRIORITY ENGINE</div>
+            <h1 class="serif-h1">Every complaint<br/>deserves a <em>second look.</em></h1>
+            <p class="lead" style="margin-bottom:22px;">
+              Built for customer support teams to read incoming complaint text and automatically classify it into <strong>High</strong>, <strong>Medium</strong>, or <strong>Low</strong> priority—with instant HTML email receipts viewable right inside the desk.
+            </p>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="jumpTo('single')">File &amp; analyze a complaint →</button>
+              <button class="btn-ghost" onclick="openEmailModal()">View sent emails</button>
+            </div>
+          </div>
+          <div class="hero-stat-box">
+            <div class="kicker" style="color:#DBE2EF; margin-bottom:10px;">LIVE MODEL SNAPSHOT</div>
+            <div class="hero-stat-row"><span>Algorithm</span><strong>Decision Tree</strong></div>
+            <div class="hero-stat-row"><span>Text Engine</span><strong>TF-IDF (1–2g)</strong></div>
+            <div class="hero-stat-row"><span>Test Accuracy</span><strong id="heroAcc">0%</strong></div>
+            <div class="hero-stat-row"><span>Trained Records</span><strong id="heroRows">0</strong></div>
+          </div>
+        </div>
+
+        <!-- QUICK PREVIEW -->
+        <div class="grid-2 section-gap reveal">
+          <div class="card hover-lift">
+            <div class="kicker">QUICK PREVIEW</div>
+            <h3 style="font-size:1.2rem; margin-bottom:6px;">Test a complaint right here</h3>
+            <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">Preview its Decision Tree priority instantly, or open <strong>File &amp; Triage</strong> to register the ticket and inspect its formatted email receipt.</p>
+            <textarea id="quickText" maxlength="5000" placeholder="e.g., My payment failed twice and money was deducted from my bank account..." oninput="document.getElementById('quickCount').textContent = this.value.length + ' / 5000'"></textarea>
+            <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin:8px 0 14px;">
+              <span id="quickCount">0 / 5000</span>
+              <button class="text-link" style="margin:0; font-size:0.76rem;" onclick="document.getElementById('quickText').value=''; document.getElementById('quickCount').textContent='0 / 5000';">Clear</button>
+            </div>
+            <button class="btn-primary" style="width:100%;" onclick="runQuickCheck()">Preview Priority →</button>
+            <div id="quickResult" style="margin-top:14px;"></div>
+          </div>
+
+          <div class="card-soft" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="kicker">THE IDEA</div>
+              <h2 class="serif-h2" style="font-size:1.85rem;">Read. Rank. <em>Respond.</em></h2>
+              <p style="font-size:0.9rem; color:var(--muted); line-height:1.68; margin-top:10px;">
+                Account breaches, double charges, and critical outages shouldn't wait behind minor settings questions. Our Decision Tree evaluates wording cues and assigns an SLA target automatically.
+              </p>
+            </div>
+            <div style="background:#FFF; border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-top:20px; font-size:0.82rem; color:var(--muted);">
+              <strong style="color:var(--navy); display:block; margin-bottom:4px;">Signed in as <span id="overviewUserEmail"></span></strong>
+              Your sign-in confirmation and every complaint receipt are stored in the built-in <strong>Sent Emails</strong> viewer.
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 STEP FLOW -->
+        <div class="section-gap reveal">
+          <div class="kicker">HOW IT WORKS</div>
+          <h2 class="serif-h2">From raw complaint to <em>instant SLA.</em></h2>
+          <p class="lead">Four automated steps from customer submission to email confirmation.</p>
+          <div class="grid-4">
+            <div class="card hover-lift">
+              <div class="step-num">01</div>
+              <h4 style="margin-bottom:6px;">Authenticate</h4>
+              <p style="font-size:0.83rem; color:var(--muted); line-height:1.55;">Users sign in with their email so every ticket is tied to a verified local account.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">02</div>
+              <h4 style="margin-bottom:6px;">Vectorize Text</h4>
+              <p style="font-size:0.83rem; color:var(--muted); line-height:1.55;">TF-IDF transforms complaint wording into weighted unigram &amp; bigram features.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">03</div>
+              <h4 style="margin-bottom:6px;">Decision Tree</h4>
+              <p style="font-size:0.83rem; color:var(--muted); line-height:1.55;">Trained decision rules classify urgency into High, Medium, or Low priority.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">04</div>
+              <h4 style="margin-bottom:6px;">Email Receipt</h4>
+              <p style="font-size:0.83rem; color:var(--muted); line-height:1.55;">A formatted HTML receipt with Ticket ID and SLA opens right inside the app.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRIORITY SIGNALS -->
+        <div class="grid-2 section-gap reveal" style="align-items:center;">
+          <div>
+            <div class="kicker">LINGUISTIC SIGNALS</div>
+            <h2 class="serif-h2">Small cues.<br/><em>Big impact.</em></h2>
+            <p class="lead" style="margin-bottom:18px;">
+              Instead of relying on manual sliders, the Decision Tree detects urgency directly from the customer's words.
+            </p>
+            <button class="btn-primary" onclick="jumpTo('single')">File a complaint now →</button>
+          </div>
+          <div>
+            <div class="signal-item">
+              <div><strong style="font-size:0.9rem;">Security breaches &amp; lockouts</strong><div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">Hacked accounts, unauthorized logins, or password tampering.</div></div>
+              <span class="priority-pill pill-High">HIGH</span>
+            </div>
+            <div class="signal-item">
+              <div><strong style="font-size:0.9rem;">Failed payments &amp; double charges</strong><div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">Money deducted twice, blocked cards, or urgent refunds.</div></div>
+              <span class="priority-pill pill-High">HIGH</span>
+            </div>
+            <div class="signal-item">
+              <div><strong style="font-size:0.9rem;">Delivery delays &amp; app freezes</strong><div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">Missed courier windows, export bugs, or missing GST invoices.</div></div>
+              <span class="priority-pill pill-Medium">MEDIUM</span>
+            </div>
+            <div class="signal-item">
+              <div><strong style="font-size:0.9rem;">Account settings &amp; how-to queries</strong><div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">Profile updates, manuals, dark mode, or newsletter preferences.</div></div>
+              <span class="priority-pill pill-Low">LOW</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM NAVY CTA -->
+        <div class="card-navy section-gap reveal" style="display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;">
+          <div>
+            <div class="kicker" style="color:#DBE2EF;">READY TO TEST</div>
+            <h2 class="serif-h2" style="color:#F9F7F7;">Register a complaint &amp;<br/><em style="color:#DBE2EF;">inspect your live receipt.</em></h2>
+          </div>
+          <button class="btn-light" onclick="jumpTo('single')">Open Complaint Desk →</button>
+        </div>
+      </section>
+
+      <!-- PAGE 2: FILE & TRIAGE -->
+      <section id="page-single" class="page">
+        <div class="kicker">COMPLAINT REGISTRATION &amp; TRIAGE</div>
+        <h1 class="serif-h1">File a complaint. <em>Get instant priority.</em></h1>
+        <p class="lead">Describe the issue below. Our Decision Tree reads your complaint, assigns an SLA, logs the ticket, and generates a formatted email receipt immediately.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="grid-2-eq" style="margin-bottom:14px;">
+              <div>
+                <label class="field-label">Complaint Category</label>
+                <select id="singleCategory">
+                  <option>Billing &amp; Payment</option>
+                  <option>Technical Issue</option>
+                  <option>Account Security</option>
+                  <option>Product Defect</option>
+                  <option>Delivery Delay</option>
+                  <option>General Inquiry</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Customer Tier</label>
+                <select id="singleTier">
+                  <option>Standard</option>
+                  <option>Premium</option>
+                  <option>Enterprise</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="field-label">Complaint Description</label>
+            <textarea id="singleText" maxlength="5000" placeholder="Describe what happened in detail..." oninput="document.getElementById('singleCount').textContent = this.value.length + ' / 5000 characters'"></textarea>
+
+            <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin-top:8px;">
+              <span id="singleCount">0 / 5000 characters</span>
+              <button class="text-link" style="margin:0; font-size:0.76rem;" onclick="clearSingle()">Clear</button>
+            </div>
+
+            <div class="chip-row">
+              <span style="font-size:0.77rem; color:var(--muted);">Quick examples:</span>
+              <button class="chip" onclick="fillExample('high')">High: Account hacked</button>
+              <button class="chip" onclick="fillExample('medium')">Medium: Delayed order</button>
+              <button class="chip" onclick="fillExample('low')">Low: Profile question</button>
+            </div>
+
+            <button class="btn-primary" id="analyzeBtn" style="width:100%;" onclick="runSingleTriage()">
+              File Complaint &amp; Generate Email Receipt →
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="result-empty" id="singleEmpty">
+              <div class="step-num" style="width:48px; height:48px; font-size:1.25rem; border-radius:14px;">✦</div>
+              <h3 style="color:var(--navy); font-size:1.05rem; margin-bottom:8px;">Awaiting your complaint</h3>
+              <p style="font-size:0.84rem; max-width:290px; line-height:1.58;">Submit a ticket on the left to view the predicted priority, confidence breakdown, SLA action, and open your generated email receipt.</p>
+            </div>
+
+            <div id="singleOutput" style="display:none;">
+              <div class="email-banner">
+                <span id="emailBannerText">✓ Email receipt generated</span>
+                <button class="btn-mini" onclick="openLatestEmail()">View Sent Email →</button>
+              </div>
+
+              <div class="kicker" id="resTicketId">TICKET #CS-0000</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 18px;">
+                <span id="resBadge" class="priority-pill">HIGH PRIORITY</span>
+                <span style="font-size:0.85rem; color:var(--muted);">Confidence: <strong id="resConf" style="color:var(--navy);">98%</strong></span>
+              </div>
+
+              <div style="background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
+                <div class="field-label" style="margin-bottom:4px;">Recommended SLA &amp; Action</div>
+                <div style="font-weight:700; font-size:0.96rem; margin-bottom:4px; color:var(--navy);" id="resSla"></div>
+                <div style="font-size:0.84rem; color:var(--muted); line-height:1.5;" id="resAction"></div>
+              </div>
+
+              <div class="field-label">Probability Breakdown</div>
+              <div id="probBars" style="margin-top:10px;"></div>
+
+              <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+                <div class="field-label">Normalized Text Analyzed by Tree</div>
+                <div id="resCleaned" style="font-size:0.8rem; color:var(--muted); background:var(--bg); padding:10px 12px; border-radius:10px; line-height:1.5;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- USER'S FILED COMPLAINTS LOG -->
+        <div class="card section-gap">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div class="kicker">YOUR FILED HISTORY</div>
+              <h3 style="font-size:1.15rem;">Recent Complaints Submitted by You</h3>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn-ghost" onclick="openEmailModal()">Open Sent Emails</button>
+              <button class="btn-ghost" onclick="loadMyComplaints()">Refresh ↻</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Ticket ID</th><th>Date &amp; Time</th><th>Category</th><th>Description</th><th>Priority</th><th>SLA</th></tr></thead>
+              <tbody id="myComplaintsBody">
+                <tr><td colspan="6" style="color:var(--muted); text-align:center; padding:24px;">No complaints filed yet. Submit one above to see it logged here.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: DATA OBSERVATORY -->
+      <section id="page-observatory" class="page">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+          <div>
+            <div class="kicker">DATA OBSERVATORY</div>
+            <h1 class="serif-h1">Patterns worth <em>noticing.</em></h1>
+            <p class="lead" style="margin-bottom:20px;">Live exploratory data analysis charts generated directly from your labeled <code>complaints.csv</code> dataset.</p>
+          </div>
+          <button class="btn-ghost" style="margin-bottom:22px;" onclick="loadAnalytics()">Refresh charts ↻</button>
+        </div>
+
+        <div class="grid-2-eq">
+          <div class="card hover-lift">
+            <h3 style="font-size:1rem; margin-bottom:4px;">Priority distribution</h3>
+            <p style="font-size:0.78rem; color:var(--muted); margin-bottom:16px;">Count of Low, Medium, and High tickets across the dataset</p>
+            <canvas id="distChart" height="205"></canvas>
+          </div>
+          <div class="card hover-lift">
+            <h3 style="font-size:1rem; margin-bottom:4px;">Most frequent terms</h3>
+            <p style="font-size:0.78rem; color:var(--muted); margin-bottom:16px;">Top non-stopword tokens learned by the TF-IDF vectorizer</p>
+            <canvas id="termsChart" height="205"></canvas>
+          </div>
+        </div>
+
+        <div class="card hover-lift" style="margin-top:22px;">
+          <h3 style="font-size:1rem; margin-bottom:4px;">Category vs. priority profile</h3>
+          <p style="font-size:0.78rem; color:var(--muted); margin-bottom:16px;">How urgency levels distribute across Billing, Security, Technical, Product, Delivery, and General inquiries</p>
+          <canvas id="catChart" height="115"></canvas>
+        </div>
+      </section>
+
+      <!-- PAGE 4: ABOUT PROJECT -->
+      <section id="page-about" class="page">
+        <div class="kicker">PROJECT DOCUMENTATION</div>
+        <h1 class="serif-h1">About <em>Complaint Shield.</em></h1>
+        <p class="lead">A complete overview of the problem statement, machine learning architecture, evaluation benchmarks, SLA design, and future scope.</p>
+
+        <div class="grid-2-eq">
+          <div class="card-navy" style="padding:32px;">
+            <div class="kicker" style="color:#DBE2EF;">PROBLEM STATEMENT</div>
+            <h2 class="serif-h2" style="color:#F9F7F7; font-size:1.85rem;">Eliminating manual<br/><em style="color:#DBE2EF;">triage bottlenecks.</em></h2>
+            <p style="font-size:0.89rem; line-height:1.7; color:rgba(249,247,247,0.86); margin-top:12px;">
+              Support teams receive high volumes of complaints every day ranging from critical security breaches to simple profile questions. Manual sorting is slow and inconsistent. Complaint Shield applies a supervised <strong>Decision Tree</strong> classification pipeline to automatically read complaint descriptions and assign <strong>Low</strong>, <strong>Medium</strong>, or <strong>High</strong> priority in real time.
+            </p>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="kicker">LIVE MODEL BENCHMARKS</div>
+              <h3 style="font-size:1.15rem; margin-bottom:14px;">Evaluated on 20% Stratified Holdout Split</h3>
+              <div class="grid-2-eq" style="gap:12px;">
+                <div class="metric-tile"><div class="metric-val" id="aboutAcc">—</div><div class="metric-lbl">Accuracy</div></div>
+                <div class="metric-tile"><div class="metric-val" id="aboutPrec">—</div><div class="metric-lbl">Precision</div></div>
+                <div class="metric-tile"><div class="metric-val" id="aboutRec">—</div><div class="metric-lbl">Recall</div></div>
+                <div class="metric-tile"><div class="metric-val" id="aboutF1">—</div><div class="metric-lbl">F1-Score</div></div>
+              </div>
+            </div>
+            <p style="font-size:0.78rem; color:var(--muted); margin-top:14px;">
+              Trained on <strong>1,500 labeled complaints</strong> with 80/20 stratified train-test validation using Scikit-Learn.
+            </p>
+          </div>
+        </div>
+
+        <div class="section-gap">
+          <div class="kicker">SYSTEM ARCHITECTURE &amp; TECH STACK</div>
+          <h2 class="serif-h2">How the pipeline is <em>engineered.</em></h2>
+          <div class="grid-4" style="margin-top:18px;">
+            <div class="card hover-lift">
+              <div class="step-num">NLP</div>
+              <h4 style="margin-bottom:6px;">TF-IDF Vectorization</h4>
+              <p style="font-size:0.82rem; color:var(--muted); line-height:1.55;">Extracts up to 600 weighted unigrams &amp; bigrams while removing English stop-words, paired with One-Hot encoded Category &amp; Tier features.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">ML</div>
+              <h4 style="margin-bottom:6px;">Decision Tree</h4>
+              <p style="font-size:0.82rem; color:var(--muted); line-height:1.55;">Scikit-Learn <code>DecisionTreeClassifier</code> (<code>max_depth=12</code>, <code>min_samples_leaf=3</code>) producing interpretable splits and class probabilities.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">API</div>
+              <h4 style="margin-bottom:6px;">Flask + SQLite</h4>
+              <p style="font-size:0.82rem; color:var(--muted); line-height:1.55;">REST API serving real-time predictions, SHA-256 account authentication, session management, and persistent ticket logs.</p>
+            </div>
+            <div class="card hover-lift">
+              <div class="step-num">MAIL</div>
+              <h4 style="margin-bottom:6px;">In-App Mail Viewer</h4>
+              <p style="font-size:0.82rem; color:var(--muted); line-height:1.55;">Generates and stores formatted HTML receipts for every sign-in and complaint in SQLite, viewable offline inside the app.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section-gap">
+          <div class="kicker">SERVICE LEVEL AGREEMENT (SLA) FRAMEWORK</div>
+          <h3 style="font-size:1.2rem; margin-bottom:10px;">Priority-to-Response Routing Policy</h3>
+          <table>
+            <thead><tr><th>Priority Tier</th><th>Target Response SLA</th><th>Trigger Characteristics</th><th>Automated Routing Action</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="priority-pill pill-High">HIGH</span></td>
+                <td><strong>&lt; 2 Hours</strong></td>
+                <td>Account compromise, double billing, safety defects, production crashes</td>
+                <td>Immediate escalation to Tier-2 / On-Call response engineers</td>
+              </tr>
+              <tr>
+                <td><span class="priority-pill pill-Medium">MEDIUM</span></td>
+                <td><strong>12–24 Hours</strong></td>
+                <td>Delivery delays, app freezes, missing invoices, partial feature bugs</td>
+                <td>Assigned to standard specialist queue for same-day turnaround</td>
+              </tr>
+              <tr>
+                <td><span class="priority-pill pill-Low">LOW</span></td>
+                <td><strong>48–72 Hours</strong></td>
+                <td>Profile updates, documentation requests, feature suggestions, typos</td>
+                <td>Handled in routine support cycle or self-service knowledge base</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2-eq section-gap">
+          <div class="card-soft">
+            <div class="kicker">CURRENT LIMITATIONS</div>
+            <h3 style="font-size:1.15rem; margin-bottom:10px;">Where the model can improve</h3>
+            <ul style="padding-left:18px; font-size:0.85rem; color:var(--muted); line-height:1.75;">
+              <li>Synthetic template-based training data can cause high apparent test accuracy compared to noisy real-world tickets.</li>
+              <li>Unseen slang, sarcasm, or mixed-priority paragraphs (combining a minor query with a billing outage) may lower prediction confidence.</li>
+              <li>Decision Trees can overfit if grown too deep without pruning or cross-validation.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="kicker">FUTURE ENHANCEMENTS</div>
+            <h3 style="font-size:1.15rem; margin-bottom:10px;">Planned roadmap</h3>
+            <ul style="padding-left:18px; font-size:0.85rem; color:var(--muted); line-height:1.75;">
+              <li>Upgrade feature extraction with transformer embeddings (BERT / DistilBERT) for deeper contextual understanding.</li>
+              <li>Add multi-language complaint support (Hindi, Bengali, and regional languages).</li>
+              <li>Introduce an Admin Dashboard for support managers to resolve tickets and trigger status-update emails.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span><strong>COMPLAINT SHIELD</strong> · DECISION TREE PRIORITY CLASSIFICATION</span>
+      <span>Zero-Account Offline Demo Mode · Built-In Email Viewer</span>
+    </footer>
+  </div>
+
+  <!-- ==================== IN-APP SENT EMAIL VIEWER MODAL ==================== -->
+  <div id="emailModalBackdrop" class="modal-backdrop" onclick="if(event.target === this) closeEmailModal()">
+    <div class="email-modal">
+      <div class="email-modal-top">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:32px; height:32px; border-radius:9px; background:var(--accent); display:grid; place-items:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.94rem;">In-App Sent Email Viewer</div>
+            <div style="font-size:0.72rem; color:var(--soft);">Formatted HTML receipts generated locally (works 100% offline)</div>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeEmailModal()" title="Close">✕</button>
+      </div>
+
+      <div class="email-modal-body">
+        <div class="email-list-pane" id="emailListPane">
+          <div style="font-size:0.82rem; color:var(--muted); padding:16px; text-align:center;">No emails yet.</div>
+        </div>
+        <div class="email-preview-pane">
+          <div class="email-meta-bar">
+            <div class="email-meta-subject" id="emSubj">Select an email to inspect</div>
+            <div class="email-meta-grid">
+              <div><strong>From:</strong> <span id="emFrom">—</span></div>
+              <div><strong>To:</strong> <span id="emTo">—</span></div>
+              <div><strong>Sent:</strong> <span id="emDate">—</span></div>
+              <div><strong>Delivery:</strong> <span id="emMode">—</span></div>
+            </div>
+          </div>
+          <iframe id="emailIframe" class="email-iframe" title="Sent Email Receipt Preview"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE TOAST WITH OPTIONAL VIEW EMAIL BUTTON -->
+  <div id="toast" class="toast">
+    <span id="toastText"></span>
+    <button id="toastActionBtn" class="toast-btn" style="display:none;" onclick="openLatestEmail()">View Email</button>
+  </div>
+
+<script>
+  let charts = {};
+  let currentUser = null;
+  let sentEmailsCache = [];
+  let latestEmailObj = null;
+
+  function showToast(msg, showEmailBtn = false) {
+    const t = document.getElementById('toast');
+    const actionBtn = document.getElementById('toastActionBtn');
+    document.getElementById('toastText').textContent = msg;
+    actionBtn.style.display = showEmailBtn ? 'inline-block' : 'none';
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), showEmailBtn ? 7000 : 4200);
+  }
+
+  function animateCounter(el, target, suffix = '') {
+    const duration = 900;
+    const start = performance.now();
+    const isFloat = !Number.isInteger(target);
+    function step(now) {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = target * eased;
+      el.textContent = (isFloat ? val.toFixed(1) : Math.round(val).toLocaleString()) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function setupReveal() {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) e.target.classList.add('visible');
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+  }
+
+  // ==================== IN-APP EMAIL VIEWER ====================
+  async function refreshSentEmails() {
+    const res = await fetch('/api/emails');
+    if (!res.ok) return [];
+    sentEmailsCache = await res.json();
+    document.getElementById('mailCountBadge').textContent = sentEmailsCache.length;
+    if (sentEmailsCache.length && !latestEmailObj) {
+      latestEmailObj = sentEmailsCache[0];
+    }
+    return sentEmailsCache;
+  }
+
+  function renderEmailList(activeId) {
+    const pane = document.getElementById('emailListPane');
+    if (!sentEmailsCache.length) {
+      pane.innerHTML = '<div style="font-size:0.82rem; color:var(--muted); padding:20px; text-align:center;">No sent emails recorded yet.</div>';
+      return;
+    }
+    pane.innerHTML = sentEmailsCache.map(em => `
+      <div class="email-list-item ${em.id === activeId ? 'active' : ''}" onclick="selectEmail(${em.id})">
+        <span class="email-type-tag">${em.email_type}</span>
+        <div class="email-list-subj">${em.subject}</div>
+        <div class="email-list-time">${em.created_at}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectEmail(emailId) {
+    const em = sentEmailsCache.find(e => e.id === emailId) || sentEmailsCache[0];
+    if (!em) return;
+    renderEmailList(em.id);
+    document.getElementById('emSubj').textContent = em.subject;
+    document.getElementById('emFrom').textContent = em.from;
+    document.getElementById('emTo').textContent = em.to;
+    document.getElementById('emDate').textContent = em.created_at;
+    document.getElementById('emMode').textContent = em.delivery_mode;
+    document.getElementById('emailIframe').srcdoc = em.html_body;
+  }
+
+  async function openEmailModal(targetEmailId = null) {
+    await refreshSentEmails();
+    document.getElementById('emailModalBackdrop').classList.add('open');
+    if (sentEmailsCache.length) {
+      selectEmail(targetEmailId || sentEmailsCache[0].id);
+    } else {
+      renderEmailList(null);
+      document.getElementById('emailIframe').srcdoc = '<p style="font-family:sans-serif;padding:24px;color:#4A607A;">No emails have been generated for this account yet.</p>';
+    }
+  }
+
+  function openLatestEmail() {
+    openEmailModal(latestEmailObj ? latestEmailObj.id : null);
+  }
+
+  function closeEmailModal() {
+    document.getElementById('emailModalBackdrop').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeEmailModal();
+  });
+
+  // ==================== AUTHENTICATION ====================
+  function switchAuthTab(tab) {
+    const msg = document.getElementById('authMsg');
+    msg.className = 'auth-msg'; msg.textContent = '';
+    const isLogin = tab === 'login';
+    document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+    document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
+    document.getElementById('tabBtnReg').classList.toggle('active', !isLogin);
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById('regSubmitBtn');
+    const msg = document.getElementById('authMsg');
+    btn.disabled = true; btn.textContent = 'Creating account...';
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPassword').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.className = 'auth-msg err'; msg.textContent = data.error;
+      } else {
+        switchAuthTab('login');
+        document.getElementById('loginEmail').value = document.getElementById('regEmail').value;
+        msg.className = 'auth-msg ok'; msg.textContent = data.message;
+      }
+    } finally {
+      btn.disabled = false; btn.textContent = 'Create Free Account →';
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginSubmitBtn');
+    const msg = document.getElementById('authMsg');
+    btn.disabled = true; btn.textContent = 'Signing in...';
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPassword').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.className = 'auth-msg err'; msg.textContent = data.error;
+      } else {
+        latestEmailObj = data.email_preview;
+        await enterApp(data);
+        showToast(`Welcome, ${data.name}! Sign-in email ready.`, true);
+        // Automatically open the formatted Sign-In receipt popup
+        openEmailModal(data.email_preview.id);
+      }
+    } finally {
+      btn.disabled = false; btn.textContent = 'Sign In & Continue →';
+    }
+  }
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    currentUser = null;
+    latestEmailObj = null;
+    sentEmailsCache = [];
+    closeEmailModal();
+    document.getElementById('appShell').style.display = 'none';
+    document.getElementById('authGate').style.display = 'flex';
+    document.getElementById('loginPassword').value = '';
+    showToast('Signed out successfully.');
+  }
+
+  async function checkSession() {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json();
+    if (data.authenticated) {
+      enterApp(data);
+    } else {
+      document.getElementById('authGate').style.display = 'flex';
+      document.getElementById('appShell').style.display = 'none';
+    }
+  }
+
+  async function enterApp(user) {
+    currentUser = user;
+    document.getElementById('authGate').style.display = 'none';
+    document.getElementById('appShell').style.display = 'flex';
+    document.getElementById('userNameNav').textContent = user.name;
+    document.getElementById('userAvatar').textContent = (user.name || 'U')[0].toUpperCase();
+    document.getElementById('overviewUserEmail').textContent = user.email;
+
+    setupReveal();
+    const health = await (await fetch('/api/health')).json();
+    animateCounter(document.getElementById('heroAcc'), health.accuracy, '%');
+    animateCounter(document.getElementById('heroRows'), health.rows, '');
+    document.getElementById('aboutAcc').textContent = health.accuracy + '%';
+    document.getElementById('aboutPrec').textContent = health.precision + '%';
+    document.getElementById('aboutRec').textContent = health.recall + '%';
+    document.getElementById('aboutF1').textContent = health.f1 + '%';
+    await refreshSentEmails();
+    loadMyComplaints();
+  }
+
+  // ==================== NAVIGATION ====================
+  function navigate(pageId, btnEl) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (pageId === 'observatory') loadAnalytics();
+    if (pageId === 'single') loadMyComplaints();
+  }
+
+  function jumpTo(pageId) {
+    const idxMap = { overview: 0, single: 1, observatory: 2, about: 3 };
+    const btn = document.querySelectorAll('.nav-btn')[idxMap[pageId]];
+    navigate(pageId, btn);
+  }
+
+  // ==================== QUICK PREVIEW ====================
+  async function runQuickCheck() {
+    const text = document.getElementById('quickText').value.trim();
+    const box = document.getElementById('quickResult');
+    if (!text) {
+      box.innerHTML = '<div style="color:var(--high); font-size:0.82rem;">Enter a complaint first.</div>';
+      return;
+    }
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, category: 'Technical Issue', tier: 'Standard', file_ticket: false })
+    });
+    const d = await res.json();
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid var(--border); padding:14px 16px; border-radius:12px;">
+        <div>
+          <span class="priority-pill pill-${d.priority}">${d.priority.toUpperCase()} PRIORITY</span>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">SLA: <strong>${d.sla}</strong> · Confidence: <strong>${d.confidence}%</strong></div>
+        </div>
+        <button class="text-link" style="margin:0;" onclick="moveToFile()">File &amp; view receipt →</button>
+      </div>`;
+  }
+
+  function moveToFile() {
+    document.getElementById('singleText').value = document.getElementById('quickText').value;
+    jumpTo('single');
+  }
+
+  // ==================== FILE & TRIAGE ====================
+  function fillExample(level) {
+    const examples = {
+      high: ['Account Security', 'Enterprise', 'My account was hacked and unauthorized transactions are happening right now. Please lock it immediately and initiate an urgent refund.'],
+      medium: ['Delivery Delay', 'Premium', 'My order is delayed by four days and the tracking status has not updated. Also I still have not received my GST invoice.'],
+      low: ['General Inquiry', 'Standard', 'How do I change my profile picture in account settings and where can I download the user manual?']
+    };
+    const [cat, tier, txt] = examples[level];
+    document.getElementById('singleCategory').value = cat;
+    document.getElementById('singleTier').value = tier;
+    document.getElementById('singleText').value = txt;
+    document.getElementById('singleCount').textContent = txt.length + ' / 5000 characters';
+  }
+
+  function clearSingle() {
+    document.getElementById('singleText').value = '';
+    document.getElementById('singleCount').textContent = '0 / 5000 characters';
+    document.getElementById('singleEmpty').style.display = 'flex';
+    document.getElementById('singleOutput').style.display = 'none';
+  }
+
+  async function runSingleTriage() {
+    const text = document.getElementById('singleText').value.trim();
+    if (!text) return showToast('Please enter a complaint description.');
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true; btn.textContent = 'Classifying & Generating Receipt...';
+
+    try {
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          category: document.getElementById('singleCategory').value,
+          tier: document.getElementById('singleTier').value,
+          file_ticket: true
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) return showToast(d.error || 'Something went wrong.');
+
+      latestEmailObj = d.email_preview;
+      await refreshSentEmails();
+
+      document.getElementById('singleEmpty').style.display = 'none';
+      document.getElementById('singleOutput').style.display = 'block';
+
+      document.getElementById('emailBannerText').textContent = '✓ ' + d.email_preview.note;
+      document.getElementById('resTicketId').textContent = `TICKET #${d.ticket_id}`;
+      const badge = document.getElementById('resBadge');
+      badge.className = `priority-pill pill-${d.priority}`;
+      badge.textContent = `${d.priority.toUpperCase()} PRIORITY`;
+      document.getElementById('resConf').textContent = d.confidence + '%';
+      document.getElementById('resSla').textContent = 'Target SLA: ' + d.sla;
+      document.getElementById('resAction').textContent = d.action;
+      document.getElementById('resCleaned').textContent = d.cleaned_text;
+
+      const colors = { High: '#C81E1E', Medium: '#B45309', Low: '#15803D' };
+      document.getElementById('probBars').innerHTML = ['High', 'Medium', 'Low'].map(lvl => `
+        <div class="prob-row">
+          <div class="prob-head"><span>${lvl}</span><strong>${d.probabilities[lvl]}%</strong></div>
+          <div class="prob-track"><div class="prob-fill" data-w="${d.probabilities[lvl]}" style="background:${colors[lvl]};"></div></div>
+        </div>
+      `).join('');
+
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.prob-fill').forEach(el => {
+          el.style.width = el.dataset.w + '%';
+        });
+      });
+
+      loadMyComplaints();
+      showToast(`Ticket #${d.ticket_id} filed (${d.priority} Priority)!`, true);
+
+      // Pause briefly so the probability bars animate, then pop open the formatted HTML email receipt
+      setTimeout(() => openEmailModal(d.email_preview.id), 750);
+    } finally {
+      btn.disabled = false; btn.textContent = 'File Complaint & Generate Email Receipt →';
+    }
+  }
+
+  async function loadMyComplaints() {
+    const res = await fetch('/api/my-complaints');
+    if (!res.ok) return;
+    const rows = await res.json();
+    const tbody = document.getElementById('myComplaintsBody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted); text-align:center; padding:24px;">No complaints filed yet. Submit one above to see it logged here.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${r.ticket_id}</strong></td>
+        <td style="white-space:nowrap;">${r.created_at}</td>
+        <td>${r.category}</td>
+        <td>${r.text.length > 85 ? r.text.slice(0, 85) + '...' : r.text}</td>
+        <td><span class="priority-pill pill-${r.priority}" style="padding:3px 10px; font-size:0.73rem;">${r.priority}</span></td>
+        <td style="white-space:nowrap;">${r.sla}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ==================== DATA OBSERVATORY ====================
+  async function loadAnalytics() {
+    const res = await fetch('/api/analytics');
+    const d = await res.json();
+    Object.values(charts).forEach(c => c.destroy());
+
+    charts.dist = new Chart(document.getElementById('distChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Low', 'Medium', 'High'],
+        datasets: [{
+          data: [d.class_distribution.Low, d.class_distribution.Medium, d.class_distribution.High],
+          backgroundColor: ['#15803D', '#B45309', '#C81E1E'],
+          borderRadius: 8
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    charts.terms = new Chart(document.getElementById('termsChart'), {
+      type: 'bar',
+      data: {
+        labels: d.frequent_terms.map(t => t.term),
+        datasets: [{
+          data: d.frequent_terms.map(t => t.count),
+          backgroundColor: '#3F72AF',
+          borderRadius: 6
+        }]
+      },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+    });
+
+    charts.cat = new Chart(document.getElementById('catChart'), {
+      type: 'bar',
+      data: {
+        labels: d.category_breakdown.categories,
+        datasets: [
+          { label: 'Low', data: d.category_breakdown.Low, backgroundColor: '#15803D', borderRadius: 4 },
+          { label: 'Medium', data: d.category_breakdown.Medium, backgroundColor: '#B45309', borderRadius: 4 },
+          { label: 'High', data: d.category_breakdown.High, backgroundColor: '#C81E1E', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
